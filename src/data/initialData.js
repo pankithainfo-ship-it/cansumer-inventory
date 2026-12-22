@@ -31,6 +31,7 @@ export const navigation = [
   { label: 'Products', icon: 'box', group: 'Workspace' },
   { label: 'Customers', icon: 'users', group: 'Workspace' },
   { label: 'Inventory', icon: 'layers', group: 'Workspace' },
+  { label: 'Sales', icon: 'receipt', group: 'Workspace' },
   { label: 'Invoices', icon: 'receipt', group: 'Workspace' },
   { label: 'Reports', icon: 'chart', group: 'Insights' },
   { label: 'Settings', icon: 'settings', group: 'Insights' },

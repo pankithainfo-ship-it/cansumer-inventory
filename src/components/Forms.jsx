@@ -4,7 +4,7 @@ import { Modal } from './Ui.jsx'
 const today = new Date().toISOString().slice(0, 10)
 
 export function ProductForm({ product, onSave, onClose }) {
-  const [form, setForm] = useState(() => product || { id: `PRD-${Date.now().toString().slice(-6)}`, name: '', category: 'Electronics', description: '', image: '', purchase: '', price: '', quantity: '', sold: 0, supplier: '', min: 5, status: 'Active', icon: '📦', manufacturingDate: '', expiryDate: '' })
+  const [form, setForm] = useState(() => product ? { ...product, mrp: product.mrp ?? product.price, gstRate: product.gstRate ?? 18, warranty: product.warranty || '' } : { id: `PRD-${Date.now().toString().slice(-6)}`, barcode: '', name: '', category: 'Electronics', description: '', image: '', purchase: '', price: '', mrp: '', gstRate: 18, warranty: '', quantity: '', sold: 0, supplier: '', min: 5, status: 'Active', icon: '📦', manufacturingDate: '', expiryDate: '' })
   const [error, setError] = useState('')
   const update = (key, value) => setForm((current) => ({ ...current, [key]: value }))
   const submit = (event) => {
@@ -12,17 +12,22 @@ export function ProductForm({ product, onSave, onClose }) {
     if (!form.name.trim() || !form.price || form.quantity === '') return setError('Product name, selling price, and quantity are required.')
     if (Number(form.price) <= 0 || Number(form.quantity) < 0 || Number(form.purchase || 0) < 0) return setError('Prices must be positive and quantity cannot be negative.')
     if (Number(form.quantity) < Number(form.sold || 0)) return setError('Total quantity cannot be less than the quantity already sold.')
-    onSave({ ...form, name: form.name.trim(), price: Number(form.price), purchase: Number(form.purchase || 0), quantity: Number(form.quantity), min: Number(form.min || 0), sold: Number(form.sold || 0), id: form.id })
+    if (Number(form.gstRate) < 0 || Number(form.gstRate) > 100 || (form.mrp && Number(form.mrp) < Number(form.price))) return setError('GST must be between 0 and 100%, and MRP cannot be below the selling price.')
+    onSave({ ...form, name: form.name.trim(), price: Number(form.price), mrp: Number(form.mrp || form.price), gstRate: Number(form.gstRate), purchase: Number(form.purchase || 0), quantity: Number(form.quantity), min: Number(form.min || 0), sold: Number(form.sold || 0), id: form.id })
   }
   return <form className="form-body" onSubmit={submit}>
     <div className="form-grid">
       <label className="field"><span>Product ID</span><input value={form.id} readOnly /></label>
       <label className="field"><span>Available stock</span><input value={Math.max(0, Number(form.quantity || 0) - Number(form.sold || 0))} readOnly /></label>
       <label className="field span-2"><span>Product name <b>*</b></span><input autoFocus value={form.name} onChange={(e) => update('name', e.target.value)} placeholder="e.g. Studio Headphones" required /></label>
+      <label className="field span-2"><span>Barcode</span><input value={form.barcode || ''} onChange={(e) => update('barcode', e.target.value.trim())} placeholder="Scan or enter a barcode (optional)" /></label>
       <label className="field"><span>Category</span><select value={form.category} onChange={(e) => update('category', e.target.value)}>{['Electronics', 'Accessories', 'Home & Living', 'Beauty', 'Clothing', 'Other'].map((item) => <option key={item}>{item}</option>)}</select></label>
       <label className="field"><span>Status</span><select value={form.status} onChange={(e) => update('status', e.target.value)}><option>Active</option><option>Inactive</option></select></label>
-      <label className="field"><span>Selling price <b>*</b></span><div className="input-prefix"><i>$</i><input type="number" min="0.01" step="0.01" value={form.price} onChange={(e) => update('price', e.target.value)} placeholder="0.00" required /></div></label>
-      <label className="field"><span>Purchase price</span><div className="input-prefix"><i>$</i><input type="number" min="0" step="0.01" value={form.purchase} onChange={(e) => update('purchase', e.target.value)} placeholder="0.00" /></div></label>
+      <label className="field"><span>Selling price <b>*</b></span><div className="input-prefix"><i>₹</i><input type="number" min="0.01" step="0.01" value={form.price} onChange={(e) => update('price', e.target.value)} placeholder="0.00" required /></div></label>
+      <label className="field"><span>MRP</span><div className="input-prefix"><i>₹</i><input type="number" min="0" step="0.01" value={form.mrp} onChange={(e) => update('mrp', e.target.value)} placeholder="Same as selling price" /></div></label>
+      <label className="field"><span>Purchase price</span><div className="input-prefix"><i>₹</i><input type="number" min="0" step="0.01" value={form.purchase} onChange={(e) => update('purchase', e.target.value)} placeholder="0.00" /></div></label>
+      <label className="field"><span>GST rate (%)</span><input type="number" min="0" max="100" step="0.01" value={form.gstRate} onChange={(e) => update('gstRate', e.target.value)} /></label>
+      <label className="field"><span>Warranty period</span><input value={form.warranty} onChange={(e) => update('warranty', e.target.value)} placeholder="e.g. 1 Year" /></label>
       <label className="field"><span>Total quantity <b>*</b></span><input type="number" min="0" value={form.quantity} onChange={(e) => update('quantity', e.target.value)} placeholder="0" required /></label>
       <label className="field"><span>Minimum stock level</span><input type="number" min="0" value={form.min} onChange={(e) => update('min', e.target.value)} /></label>
       <label className="field span-2"><span>Supplier name</span><input value={form.supplier} onChange={(e) => update('supplier', e.target.value)} placeholder="Supplier or vendor" /></label>
