@@ -4,6 +4,7 @@ import './App.css'
 import { Icon, Avatar, Modal } from './components/Ui.jsx'
 import { ProductForm, CustomerForm, AdjustmentModal } from './components/Forms.jsx'
 import { Dashboard, ProductsPage, CustomersPage, InventoryPage, BillingPage, ReportsPage, SettingsPage } from './components/Pages.jsx'
+import { SalesPage } from './components/SalesPage.jsx'
 import { initialCustomers, initialProducts, initialSales, navigation } from './data/initialData.js'
 
 const readStore = (key, fallback) => {
@@ -41,8 +42,16 @@ function App() {
     setModal(null); notify('Customer details saved.')
   }
   const saveSale = (sale) => {
+    let completedSale = sale
+    if (sale.customerData) {
+      const phone = sale.customerData.mobile.replace(/\D/g, '')
+      const existing = customers.find((item) => item.id === sale.customerId || (phone && (item.mobile || '').replace(/\D/g, '') === phone))
+      const savedCustomer = { ...existing, ...sale.customerData, id: existing?.id || `CUS-${Date.now().toString().slice(-6)}`, registered: existing?.registered || sale.date }
+      setCustomers((current) => current.some((item) => item.id === savedCustomer.id) ? current.map((item) => item.id === savedCustomer.id ? savedCustomer : item) : [savedCustomer, ...current])
+      completedSale = { ...sale, customerId: savedCustomer.id, customer: savedCustomer.name }
+    }
     setProducts((current) => current.map((product) => ({ ...product, sold: product.sold + sale.items.filter((item) => item.productId === product.id).reduce((sum, item) => sum + item.quantity, 0) })))
-    setSales((current) => [sale, ...current]); notify(`Invoice ${sale.id} completed successfully.`)
+    setSales((current) => [completedSale, ...current]); notify(`Invoice ${sale.id} completed successfully.`)
   }
   const saveAdjustment = (adjustment) => {
     setProducts((current) => current.map((product) => product.id === adjustment.productId ? { ...product, quantity: adjustment.type === 'in' ? product.quantity + adjustment.quantity : product.quantity, sold: adjustment.type === 'out' ? product.sold + adjustment.quantity : product.sold } : product))
@@ -55,7 +64,7 @@ function App() {
     if (sales.some((sale) => sale.customerId === customer.id)) return notify('Customers with purchase history cannot be deleted.')
     if (window.confirm(`Delete "${customer.name}" from your customer list?`)) { setCustomers((current) => current.filter((item) => item.id !== customer.id)); notify('Customer deleted.') }
   }
-  const titles = { Overview: 'Overview', Products: 'Products', Customers: 'Customers', Inventory: 'Inventory', Invoices: 'Invoices', Reports: 'Reports', Settings: 'Settings' }
+  const titles = { Overview: 'Overview', Products: 'Products', Customers: 'Customers', Inventory: 'Inventory', Sales: 'Sales', Invoices: 'Invoices', Reports: 'Reports', Settings: 'Settings' }
   const activePage = titles[page] ? page : 'Overview'
 
   return <div className="app-shell">
@@ -68,9 +77,10 @@ function App() {
     </aside>
     <main className="main-area"><header className="topbar"><div className="topbar-left"><button className="mobile-menu icon-button" aria-label="Open menu" onClick={() => setMenuOpen(true)}><span className="hamburger" /></button><span className="breadcrumb">Workspace</span><span className="breadcrumb-separator">/</span><strong>{activePage}</strong></div><div className="topbar-right"><span className="topbar-date"><i /> Store is open</span><button className="topbar-icon icon-button" aria-label="Notifications" onClick={() => navigate('Inventory')}><Icon name="bell" /><i /></button><span className="topbar-divider" /><Avatar name="Alex Morgan" className="topbar-avatar" /></div></header>
       {activePage === 'Overview' && <Dashboard products={products} customers={customers} sales={sales} setPage={navigate} />}
-      {activePage === 'Products' && <ProductsPage products={products} onAdd={() => setModal({ type: 'product' })} onEdit={(product) => setModal({ type: 'product', product })} onDelete={deleteProduct} />}
+      {activePage === 'Products' && <ProductsPage products={products} customers={customers} onSale={saveSale} onAdd={() => setModal({ type: 'product' })} onEdit={(product) => setModal({ type: 'product', product })} onDelete={deleteProduct} />}
       {activePage === 'Customers' && <CustomersPage customers={customers} sales={sales} onAdd={() => setModal({ type: 'customer' })} onEdit={(customer) => setModal({ type: 'customer', customer })} onDelete={deleteCustomer} />}
       {activePage === 'Inventory' && <InventoryPage products={products} onAdjust={(product) => setModal({ type: 'adjustment', product })} />}
+      {activePage === 'Sales' && <SalesPage products={products} customers={customers} sales={sales} onSale={saveSale} />}
       {activePage === 'Invoices' && <BillingPage products={products} customers={customers} sales={sales} onSale={saveSale} onAddCustomer={() => setModal({ type: 'customer' })} />}
       {activePage === 'Reports' && <ReportsPage products={products} customers={customers} sales={sales} />}
       {activePage === 'Settings' && <SettingsPage />}
