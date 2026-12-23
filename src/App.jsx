@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import './App.css'
 import { Icon, Avatar, Modal } from './components/Ui.jsx'
-import { ProductForm, CustomerForm, AdjustmentModal } from './components/Forms.jsx'
-import { Dashboard, ProductsPage, CustomersPage, InventoryPage, BillingPage, ReportsPage, SettingsPage } from './components/Pages.jsx'
+import { ProductForm, CustomerForm, VendorForm, AdjustmentModal } from './components/Forms.jsx'
+import { Dashboard, ProductsPage, CustomersPage, VendorsPage, InventoryPage, BillingPage, ReportsPage, SettingsPage } from './components/Pages.jsx'
 import { SalesPage } from './components/SalesPage.jsx'
-import { initialCustomers, initialProducts, initialSales, navigation } from './data/initialData.js'
+import { initialCustomers, initialProducts, initialSales, initialVendors, navigation } from './data/initialData.js'
 
 const readStore = (key, fallback) => {
   try {
@@ -21,6 +21,7 @@ function App() {
   const location = useLocation()
   const [products, setProducts] = useState(() => readStore('products', initialProducts))
   const [customers, setCustomers] = useState(() => readStore('customers', initialCustomers))
+  const [vendors, setVendors] = useState(() => readStore('vendors', initialVendors))
   const [sales, setSales] = useState(() => readStore('sales', initialSales))
   const [modal, setModal] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -29,6 +30,7 @@ function App() {
 
   useEffect(() => localStorage.setItem('stockroom-products', JSON.stringify(products)), [products])
   useEffect(() => localStorage.setItem('stockroom-customers', JSON.stringify(customers)), [customers])
+  useEffect(() => localStorage.setItem('stockroom-vendors', JSON.stringify(vendors)), [vendors])
   useEffect(() => localStorage.setItem('stockroom-sales', JSON.stringify(sales)), [sales])
   const navigate = (nextPage) => { routerNavigate(nextPage === 'Overview' ? '/' : `/${nextPage}`); setMenuOpen(false) }
   const notify = (message) => { setToast(message); window.setTimeout(() => setToast(''), 2800) }
@@ -40,6 +42,10 @@ function App() {
   const saveCustomer = (customer) => {
     setCustomers((current) => current.some((item) => item.id === customer.id) ? current.map((item) => item.id === customer.id ? customer : item) : [customer, ...current])
     setModal(null); notify('Customer details saved.')
+  }
+  const saveVendor = (vendor) => {
+    setVendors((current) => current.some((item) => item.id === vendor.id) ? current.map((item) => item.id === vendor.id ? vendor : item) : [vendor, ...current])
+    setModal(null); notify('Vendor details saved.')
   }
   const saveSale = (sale) => {
     let completedSale = sale
@@ -64,7 +70,10 @@ function App() {
     if (sales.some((sale) => sale.customerId === customer.id)) return notify('Customers with purchase history cannot be deleted.')
     if (window.confirm(`Delete "${customer.name}" from your customer list?`)) { setCustomers((current) => current.filter((item) => item.id !== customer.id)); notify('Customer deleted.') }
   }
-  const titles = { Overview: 'Overview', Products: 'Products', Customers: 'Customers', Inventory: 'Inventory', Sales: 'Sales', Invoices: 'Invoices', Reports: 'Reports', Settings: 'Settings' }
+  const deleteVendor = (vendor) => {
+    if (window.confirm(`Delete "${vendor.companyName}" from your vendor list?`)) { setVendors((current) => current.filter((item) => item.id !== vendor.id)); notify('Vendor deleted.') }
+  }
+  const titles = { Overview: 'Overview', Products: 'Products', Customers: 'Customers', Inventory: 'Inventory', Sales: 'Sales', Invoices: 'Invoices', Vendors: 'Vendors', Reports: 'Reports', Settings: 'Settings' }
   const activePage = titles[page] ? page : 'Overview'
 
   return <div className="app-shell">
@@ -82,11 +91,13 @@ function App() {
       {activePage === 'Inventory' && <InventoryPage products={products} onAdjust={(product) => setModal({ type: 'adjustment', product })} />}
       {activePage === 'Sales' && <SalesPage products={products} customers={customers} sales={sales} onSale={saveSale} />}
       {activePage === 'Invoices' && <BillingPage products={products} customers={customers} sales={sales} onSale={saveSale} onAddCustomer={() => setModal({ type: 'customer' })} />}
+      {activePage === 'Vendors' && <VendorsPage vendors={vendors} products={products} onAdd={() => setModal({ type: 'vendor' })} onEdit={(vendor) => setModal({ type: 'vendor', vendor })} onDelete={deleteVendor} />}
       {activePage === 'Reports' && <ReportsPage products={products} customers={customers} sales={sales} />}
       {activePage === 'Settings' && <SettingsPage />}
     </main>
     {modal?.type === 'product' && <Modal title={modal.product ? 'Edit product' : 'Add a product'} subtitle="Keep your product catalog up to date." onClose={() => setModal(null)}><ProductForm product={modal.product} onSave={saveProduct} onClose={() => setModal(null)} /></Modal>}
     {modal?.type === 'customer' && <Modal title={modal.customer ? 'Edit customer' : 'Add a customer'} subtitle="Add customer details to your address book." onClose={() => setModal(null)}><CustomerForm customer={modal.customer} onSave={saveCustomer} onClose={() => setModal(null)} /></Modal>}
+    {modal?.type === 'vendor' && <Modal title={modal.vendor ? 'Edit vendor' : 'Add a vendor'} subtitle="Keep supplier contact and payment information up to date." onClose={() => setModal(null)}><VendorForm vendor={modal.vendor} onSave={saveVendor} onClose={() => setModal(null)} /></Modal>}
     {modal?.type === 'adjustment' && <AdjustmentModal product={modal.product} products={products} onSave={saveAdjustment} onClose={() => setModal(null)} />}
     {toast && <div className="toast"><span>✓</span>{toast}</div>}
   </div>

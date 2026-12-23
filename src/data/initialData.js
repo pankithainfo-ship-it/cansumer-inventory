@@ -17,6 +17,13 @@ export const initialCustomers = [
   { id: 'CUS-2044', name: 'Mia Patel', email: 'mia.patel@email.com', mobile: '+1 (512) 555-0165', city: 'Austin', address: '803 East 6th', registered: '2025-05-09' },
 ]
 
+export const initialVendors = [
+  { id: 'VEN001', name: 'Ravi Kumar', companyName: 'RK Traders', contactPerson: 'Ravi Kumar', mobile: '9876543210', email: 'ravi@rktraders.example', address: '12 Market Road', city: 'Hyderabad', state: 'Telangana', gstNumber: '36ABCDE1234F1Z5', products: 'Electronics and accessories', paymentTerms: 'Net 30', bankDetails: 'HDFC Bank · **** 4821', status: 'Active', registered: '2025-01-15' },
+  { id: 'VEN002', name: 'Suresh', companyName: 'SS Enterprises', contactPerson: 'Suresh Reddy', mobile: '9876543211', email: 'suresh@ssenterprises.example', address: '48 Residency Road', city: 'Bengaluru', state: 'Karnataka', gstNumber: '29FGHIJ5678K1Z2', products: 'Home and kitchen goods', paymentTerms: 'Net 15', bankDetails: 'ICICI Bank · **** 1630', status: 'Active', registered: '2025-02-08' },
+  { id: 'VEN003', name: 'Mahesh', companyName: 'MM Suppliers', contactPerson: 'Mahesh Kumar', mobile: '9876543212', email: 'mahesh@mmsuppliers.example', address: '9 Mount Road', city: 'Chennai', state: 'Tamil Nadu', gstNumber: '33KLMNO9012P1Z8', products: 'Home and lifestyle products', paymentTerms: 'Cash on delivery', bankDetails: 'SBI · **** 7214', status: 'Inactive', registered: '2025-03-20' },
+  { id: 'VEN004', name: 'Priya', companyName: 'Priya Agencies', contactPerson: 'Priya Sharma', mobile: '9876543213', email: 'priya@priyaagencies.example', address: '27 MG Road', city: 'Vijayawada', state: 'Andhra Pradesh', gstNumber: '37QRSTU3456V1Z1', products: 'Apparel and accessories', paymentTerms: 'Online payment', bankDetails: 'Axis Bank · **** 9052', status: 'Active', registered: '2025-04-04' },
+]
+
 const today = new Date().toISOString().slice(0, 10)
 
 export const initialSales = [
@@ -33,6 +40,7 @@ export const navigation = [
   { label: 'Inventory', icon: 'layers', group: 'Workspace' },
   { label: 'Sales', icon: 'receipt', group: 'Workspace' },
   { label: 'Invoices', icon: 'receipt', group: 'Workspace' },
+  { label: 'Vendors', icon: 'users', group: 'Workspace' },
   { label: 'Reports', icon: 'chart', group: 'Insights' },
   { label: 'Settings', icon: 'settings', group: 'Insights' },
 ]
