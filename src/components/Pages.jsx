@@ -132,6 +132,60 @@ export function CustomersPage({ customers, sales, onAdd, onEdit, onDelete }) {
   </div>
 }
 
+export function VendorsPage({ vendors, products, onAdd, onEdit, onDelete }) {
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState('All vendors')
+  const [selected, setSelected] = useState(null)
+  const filtered = vendors.filter((vendor) => {
+    const searchText = `${vendor.id} ${vendor.name} ${vendor.companyName} ${vendor.contactPerson} ${vendor.mobile} ${vendor.email} ${vendor.city}`.toLowerCase()
+    return searchText.includes(query.trim().toLowerCase()) && (status === 'All vendors' || vendor.status === status)
+  })
+  const suppliedProducts = selected
+    ? products.filter((product) => [selected.companyName, selected.name].some((supplier) => supplier && product.supplier?.toLowerCase() === supplier.toLowerCase()))
+    : []
+
+  return <div className="page-content">
+    <PageHeading eyebrow="SUPPLIER DIRECTORY" title="Vendors" description="Manage supplier contacts, payment terms, and supplied products." action={<button className="button button-primary" onClick={onAdd}><Icon name="plus" /> Add vendor</button>} />
+    <div className="customer-summary">
+      <div className="panel customer-summary-card"><span className="summary-icon blue"><Icon name="users" /></span><div><small>Total vendors</small><strong>{vendors.length}</strong></div></div>
+      <div className="panel customer-summary-card"><span className="summary-icon green"><Icon name="box" /></span><div><small>Active vendors</small><strong>{vendors.filter((vendor) => vendor.status === 'Active').length}</strong></div></div>
+      <div className="panel customer-summary-card"><span className="summary-icon orange"><Icon name="receipt" /></span><div><small>Products supplied</small><strong>{new Set(products.map((product) => product.supplier).filter(Boolean)).size}</strong></div></div>
+    </div>
+    <section className="panel table-panel">
+      <div className="table-toolbar">
+        <div><h2>All vendors</h2><p className="toolbar-subtitle">Vendor contacts and supply information</p></div>
+        <div className="toolbar-filters">
+          <div className="search-field"><Icon name="search" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name, ID, or company..." /></div>
+          <select aria-label="Filter vendors by status" value={status} onChange={(event) => setStatus(event.target.value)}><option>All vendors</option><option>Active</option><option>Inactive</option></select>
+        </div>
+      </div>
+      <div className="table-scroll"><table><thead><tr><th>Vendor / company</th><th>Vendor ID</th><th>Mobile</th><th>City</th><th>Products / services</th><th>Payment terms</th><th>Status</th><th /></tr></thead>
+        <tbody>{filtered.map((vendor) => <tr key={vendor.id}>
+          <td><div className="table-customer"><Avatar name={vendor.companyName} /><span><strong>{vendor.companyName}</strong><small>{vendor.contactPerson || vendor.name}</small></span></div></td>
+          <td className="muted-cell">{vendor.id}</td><td>{vendor.mobile}</td><td>{vendor.city || '—'}</td>
+          <td className="vendor-products-cell">{vendor.products || 'Not specified'}</td><td>{vendor.paymentTerms || '—'}</td>
+          <td><span className={`badge ${vendor.status === 'Active' ? 'badge-success' : 'badge-neutral'}`}><i />{vendor.status}</span></td>
+          <td><div className="row-actions"><button aria-label={`View ${vendor.companyName}`} onClick={() => setSelected(vendor)}><Icon name="eye" size={16} /></button><button aria-label={`Edit ${vendor.companyName}`} onClick={() => onEdit(vendor)}><Icon name="edit" size={16} /></button><button aria-label={`Delete ${vendor.companyName}`} onClick={() => onDelete(vendor)}><Icon name="trash" size={16} /></button></div></td>
+        </tr>)}</tbody>
+      </table>
+      {filtered.length === 0 && <EmptyState title="No vendors found" message="Try a different search or add your first vendor." />}
+      </div>
+    </section>
+    {selected && <Modal title={selected.companyName} subtitle={`Vendor details · ${selected.id}`} onClose={() => setSelected(null)}>
+      <div className="vendor-details">
+        <div className="vendor-detail-top"><Avatar name={selected.companyName} /><div><strong>{selected.name}</strong><span>{selected.contactPerson || 'Contact person not provided'}</span></div><span className={`badge ${selected.status === 'Active' ? 'badge-success' : 'badge-neutral'}`}>{selected.status}</span></div>
+        <dl className="vendor-detail-grid">
+          <div><dt>Mobile number</dt><dd>{selected.mobile || '—'}</dd></div><div><dt>Email address</dt><dd>{selected.email || '—'}</dd></div>
+          <div><dt>Address</dt><dd>{[selected.address, selected.city, selected.state].filter(Boolean).join(', ') || '—'}</dd></div><div><dt>GST number</dt><dd>{selected.gstNumber || '—'}</dd></div>
+          <div><dt>Payment terms</dt><dd>{selected.paymentTerms || '—'}</dd></div><div><dt>Bank details</dt><dd>{selected.bankDetails || '—'}</dd></div>
+          <div><dt>Registration date</dt><dd>{selected.registered || '—'}</dd></div><div><dt>Products / services</dt><dd>{selected.products || '—'}</dd></div>
+        </dl>
+        <div className="vendor-supplies"><h3>Products supplied</h3>{suppliedProducts.length ? suppliedProducts.map((product) => <div key={product.id}><ProductThumb product={product} /><span><b>{product.name}</b><small>{product.id} · {product.quantity} units received</small></span><strong>{money(product.purchase)}</strong></div>) : <p>No catalog products are linked to this vendor yet.</p>}</div>
+      </div>
+    </Modal>}
+  </div>
+}
+
 export function InventoryPage({ products, onAdjust }) {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('All stock')
@@ -153,6 +207,9 @@ export function InventoryPage({ products, onAdjust }) {
 export function BillingPage({ products, customers, sales, onSale, onAddCustomer }) {
   const [invoiceDate] = useState(() => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))
   const [invoiceNumber, setInvoiceNumber] = useState(() => `INV-${Date.now().toString().slice(-6)}`)
+  const [invoiceSearch, setInvoiceSearch] = useState('')
+  const [invoiceDateFilter, setInvoiceDateFilter] = useState('')
+  const [invoicePage, setInvoicePage] = useState(1)
   const [customerId, setCustomerId] = useState('')
   const [items, setItems] = useState([{ productId: '', quantity: 1 }])
   const [discount, setDiscount] = useState(0)
@@ -162,6 +219,14 @@ export function BillingPage({ products, customers, sales, onSale, onAddCustomer 
   const [message, setMessage] = useState('')
   const [selectedInvoice, setSelectedInvoice] = useState(null)
   const activeCustomer = customers.find((customer) => customer.id === customerId)
+  const matchingInvoices = sales.filter((sale) => {
+    const search = invoiceSearch.trim().toLowerCase()
+    const matchesSearch = !search || `${sale.id} ${sale.customer} ${sale.date}`.toLowerCase().includes(search)
+    return matchesSearch && (!invoiceDateFilter || sale.date === invoiceDateFilter)
+  })
+  const invoicePageSize = 5
+  const invoicePageCount = Math.max(1, Math.ceil(matchingInvoices.length / invoicePageSize))
+  const visibleInvoices = matchingInvoices.slice((invoicePage - 1) * invoicePageSize, invoicePage * invoicePageSize)
   const lineTotal = (line) => (products.find((p) => p.id === line.productId)?.price || 0) * Number(line.quantity || 0)
   const subtotal = items.reduce((sum, line) => sum + lineTotal(line), 0)
   const grandTotal = subtotal - Number(discount || 0) + (subtotal - Number(discount || 0)) * Number(tax || 0) / 100
@@ -188,7 +253,7 @@ export function BillingPage({ products, customers, sales, onSale, onAddCustomer 
       <section className="panel billing-section"><div className="section-title"><span className="number-badge">02</span><div><h2>Products & services</h2><p>Add items to this invoice</p></div></div><div className="invoice-lines"><div className="invoice-line-head"><span>Product</span><span>Available</span><span>Qty</span><span>Amount</span><span /></div>{items.map((line, index) => { const product = products.find((p) => p.id === line.productId); return <div className="invoice-line" key={index}><select aria-label="Select product" value={line.productId} onChange={(e) => updateLine(index, 'productId', e.target.value)}><option value="">Choose a product...</option>{products.filter((p) => p.status === 'Active').map((p) => <option key={p.id} value={p.id}>{p.name} · {money(p.price)}</option>)}</select><span className="available-cell">{product ? product.quantity - product.sold : '—'}</span><input aria-label="Quantity" type="number" min="1" max={product ? product.quantity - product.sold : undefined} value={line.quantity} onChange={(e) => updateLine(index, 'quantity', e.target.value)} /><strong>{money(lineTotal(line))}</strong><button type="button" className="remove-line" aria-label="Remove item" onClick={() => setItems((current) => current.length > 1 ? current.filter((_, i) => i !== index) : [{ productId: '', quantity: 1 }])}><Icon name="trash" size={16} /></button></div> })}</div><button className="add-line" type="button" onClick={() => setItems((current) => [...current, { productId: '', quantity: 1 }])}><Icon name="plus" size={16} /> Add another product</button></section>
       <section className="panel billing-section"><div className="section-title"><span className="number-badge">03</span><div><h2>Payment details</h2><p>Choose how your customer is paying</p></div></div><div className="payment-fields"><label className="field"><span>Payment method</span><select value={payment} onChange={(e) => setPayment(e.target.value)}><option>Card</option><option>Cash</option><option>Transfer</option><option>Other</option></select></label><label className="field"><span>Payment status</span><select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}><option>Paid</option><option>Pending</option></select></label></div></section>
     </div><aside className="panel invoice-summary"><div className="summary-heading"><h2>Invoice summary</h2><span className="badge badge-neutral">Draft</span></div><div className="summary-date"><span>Invoice date</span><b>{invoiceDate}</b></div><div className="summary-calculations"><div><span>Subtotal</span><b>{money(subtotal)}</b></div><label><span>Discount</span><div className="input-prefix"><i>₹</i><input type="number" min="0" max={subtotal} value={discount} onChange={(e) => setDiscount(e.target.value)} /></div></label><label><span>Tax rate</span><div className="input-suffix"><input type="number" min="0" max="100" value={tax} onChange={(e) => setTax(e.target.value)} /><i>%</i></div></label><div className="tax-line"><span>Tax amount</span><b>{money((subtotal - Number(discount || 0)) * Number(tax || 0) / 100)}</b></div></div><div className="grand-total"><span>Total due</span><strong>{money(grandTotal)}</strong></div>{message && <p className={`billing-message ${message.startsWith('Invoice') ? 'success-message' : ''}`}>{message}</p>}<button className="button button-primary button-full" type="submit" disabled={!items.some((item) => item.productId)}><Icon name="receipt" /> Save & complete invoice</button><p className="invoice-footnote">Inventory is automatically updated when you complete an invoice.</p></aside></form>
-    <section className="panel recent-invoices"><div className="panel-heading"><div><h2>Recent invoices</h2><p>Your latest customer transactions</p></div></div><div className="table-scroll"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Payment</th><th>Amount</th><th /></tr></thead><tbody>{sales.slice(0, 5).map((sale) => <tr key={sale.id}><td className="strong-cell">{sale.id}</td><td>{sale.customer}</td><td>{sale.date}</td><td>{sale.payment}</td><td className="strong-cell">{money(sale.total)}</td><td><button className="row-link" onClick={() => setSelectedInvoice(sale)}><Icon name="print" size={16} /> View / print</button></td></tr>)}</tbody></table></div></section>
+    <section className="panel recent-invoices"><div className="invoice-list-toolbar"><div><h2>Recent invoices</h2><p>Your latest customer transactions</p></div><div className="invoice-filters"><label className="search-field"><Icon name="search" /><input value={invoiceSearch} onChange={(event) => { setInvoiceSearch(event.target.value); setInvoicePage(1) }} placeholder="Search name, invoice ID, or date" /></label><label className="invoice-date-filter"><span>Date</span><input aria-label="Filter invoices by date" type="date" value={invoiceDateFilter} onChange={(event) => { setInvoiceDateFilter(event.target.value); setInvoicePage(1) }} /></label></div></div><div className="table-scroll"><table><thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Payment</th><th>Amount</th><th /></tr></thead><tbody>{visibleInvoices.map((sale) => <tr key={sale.id}><td className="strong-cell">{sale.id}</td><td>{sale.customer}</td><td>{sale.date}</td><td>{sale.payment}</td><td className="strong-cell">{money(sale.total)}</td><td><button className="row-link" onClick={() => setSelectedInvoice(sale)}><Icon name="print" size={16} /> View / print</button></td></tr>)}</tbody></table>{visibleInvoices.length === 0 && <EmptyState title="No invoices found" message="Try a different name, invoice ID, or date." />}</div><div className="table-footer"><span>Showing <b>{matchingInvoices.length ? (invoicePage - 1) * invoicePageSize + 1 : 0}–{Math.min(invoicePage * invoicePageSize, matchingInvoices.length)}</b> of <b>{matchingInvoices.length}</b> invoices</span><div className="pagination"><button aria-label="Previous invoice page" disabled={invoicePage <= 1} onClick={() => setInvoicePage(invoicePage - 1)}>←</button><span>Page {invoicePage} of {invoicePageCount}</span><button aria-label="Next invoice page" disabled={invoicePage >= invoicePageCount} onClick={() => setInvoicePage(invoicePage + 1)}>→</button></div></div></section>
     {selectedInvoice && <Modal title="Invoice" subtitle={selectedInvoice.id} onClose={() => setSelectedInvoice(null)}><div className="print-invoice"><div className="print-invoice-head"><span className="brand-mark"><span /></span><div><b>Stockroom Studio</b><small>Invoice {selectedInvoice.id}</small></div></div><div className="print-customer"><span>BILLED TO</span><b>{selectedInvoice.customer}</b><small>{selectedInvoice.date} · {selectedInvoice.payment}</small></div><div className="print-items">{selectedInvoice.items.map((item, index) => <div key={`${item.productId}-${index}`}><span>{item.name} × {item.quantity}</span><b>{money(item.price * item.quantity)}</b></div>)}</div><div className="print-total"><span>Total paid</span><strong>{money(selectedInvoice.total)}</strong></div><p className="print-thanks">Thank you for your business.</p><button className="button button-primary button-full no-print" onClick={() => window.print()}><Icon name="print" /> Print or save as PDF</button></div></Modal>}
   </div>
 }

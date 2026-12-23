@@ -63,6 +63,56 @@ export function CustomerForm({ customer, onSave, onClose }) {
   </div>{error && <p className="form-error">{error}</p>}<footer className="modal-actions"><button type="button" className="button button-quiet" onClick={onClose}>Cancel</button><button className="button button-primary">{customer ? 'Save changes' : 'Add customer'}</button></footer></form>
 }
 
+export function VendorForm({ vendor, onSave, onClose }) {
+  const [form, setForm] = useState(() => vendor || {
+    id: `VEN${Date.now().toString().slice(-6)}`,
+    name: '',
+    companyName: '',
+    contactPerson: '',
+    mobile: '',
+    email: '',
+    address: '',
+    city: '',
+    state: '',
+    gstNumber: '',
+    products: '',
+    paymentTerms: 'Net 30',
+    bankDetails: '',
+    status: 'Active',
+    registered: today,
+  })
+  const [error, setError] = useState('')
+  const update = (key, value) => setForm((current) => ({ ...current, [key]: value }))
+  const submit = (event) => {
+    event.preventDefault()
+    if (!form.name.trim() || !form.companyName.trim() || !form.mobile.trim()) {
+      return setError('Vendor name, company name, and mobile number are required.')
+    }
+    onSave({ ...form, name: form.name.trim(), companyName: form.companyName.trim(), id: form.id })
+  }
+  return <form className="form-body" onSubmit={submit}>
+    <div className="form-grid">
+      <label className="field"><span>Vendor ID</span><input value={form.id} readOnly /></label>
+      <label className="field"><span>Vendor status</span><select value={form.status} onChange={(event) => update('status', event.target.value)}><option>Active</option><option>Inactive</option></select></label>
+      <label className="field"><span>Vendor name <b>*</b></span><input autoFocus value={form.name} onChange={(event) => update('name', event.target.value)} required placeholder="Vendor name" /></label>
+      <label className="field"><span>Company name <b>*</b></span><input value={form.companyName} onChange={(event) => update('companyName', event.target.value)} required placeholder="Business or company name" /></label>
+      <label className="field"><span>Contact person</span><input value={form.contactPerson} onChange={(event) => update('contactPerson', event.target.value)} placeholder="Primary contact" /></label>
+      <label className="field"><span>Mobile number <b>*</b></span><input value={form.mobile} onChange={(event) => update('mobile', event.target.value)} required placeholder="Mobile number" /></label>
+      <label className="field span-2"><span>Email address</span><input type="email" value={form.email} onChange={(event) => update('email', event.target.value)} placeholder="vendor@example.com" /></label>
+      <label className="field span-2"><span>Business address</span><input value={form.address} onChange={(event) => update('address', event.target.value)} placeholder="Street address" /></label>
+      <label className="field"><span>City</span><input value={form.city} onChange={(event) => update('city', event.target.value)} placeholder="City" /></label>
+      <label className="field"><span>State</span><input value={form.state} onChange={(event) => update('state', event.target.value)} placeholder="State" /></label>
+      <label className="field"><span>GST number</span><input value={form.gstNumber} onChange={(event) => update('gstNumber', event.target.value.toUpperCase())} placeholder="GST registration number" /></label>
+      <label className="field"><span>Payment terms</span><select value={form.paymentTerms} onChange={(event) => update('paymentTerms', event.target.value)}>{['Cash on delivery', 'Net 15', 'Net 30', 'Net 45', 'Online payment', 'Bank transfer'].map((term) => <option key={term}>{term}</option>)}</select></label>
+      <label className="field span-2"><span>Products / services supplied</span><input value={form.products} onChange={(event) => update('products', event.target.value)} placeholder="Products or services" /></label>
+      <label className="field span-2"><span>Bank details</span><input value={form.bankDetails} onChange={(event) => update('bankDetails', event.target.value)} placeholder="Bank name and account reference" /></label>
+      <label className="field"><span>Registration date</span><input type="date" value={form.registered} onChange={(event) => update('registered', event.target.value)} /></label>
+    </div>
+    {error && <p className="form-error">{error}</p>}
+    <footer className="modal-actions"><button type="button" className="button button-quiet" onClick={onClose}>Cancel</button><button className="button button-primary">{vendor ? 'Save changes' : 'Add vendor'}</button></footer>
+  </form>
+}
+
 export function AdjustmentModal({ product, products, onSave, onClose }) {
   const [productId, setProductId] = useState(product?.id || '')
   const [type, setType] = useState('in')
